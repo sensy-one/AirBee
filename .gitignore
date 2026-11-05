@@ -38,3 +38,5 @@ __pycache__/
 node_modules/
 .homeybuild/
 *.homeyapp
+!/firmware/v1.0.1/AirBee-update-v1.0.1.gbl
+!/firmware/v1.1.1/AirBee-update-v1.1.1.gbl
