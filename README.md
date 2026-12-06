@@ -1,358 +1,221 @@
-# SENSY-ONE AirBee
+<a href="https://sensy-one.com/products/airbee-white"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg"><img alt="Sensy-One" src=".github/logo-light.svg" height="40"></picture></a>
 
-Ultra-low-power air quality sensor for **Home Assistant**, **Homey Pro** and
-**Apple Home**, with selectable Zigbee, Bluetooth Low Energy or Matter over
-Thread connectivity.
+# AirBee
 
-![Sensy-One AirBee](docs/images/airbee-front.png)
+[![Firmware](https://img.shields.io/badge/firmware-v1.1.1-2EA44F?style=for-the-badge)](firmware/) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-ZHA%20%7C%20Z2M%20%7C%20BTHome%20%7C%20Matter-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](#get-started) [![Homey Pro](https://img.shields.io/badge/Homey%20Pro-app-7B61FF?style=for-the-badge)](https://homey.app/a/com.sensy-one/) [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FTB78Wprn66%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge)](https://discord.com/invite/TB78Wprn66)
 
-AirBee measures CO₂, temperature, relative humidity and atmospheric pressure
-every five minutes. It uses the pressure reading to compensate the CO₂ sensor.
+## Welcome
 
-### Smart Home Compatibility
+<p align="center"><img src="https://sensy-one.com/cdn/shop/files/AirBee_white_front_1.png?width=600" alt="AirBee" width="220"></p>
 
-| Platform | Connection | Integration |
-|---|---|---|
-| Home Assistant | Zigbee | [Zigbee2MQTT](#zigbee2mqtt) or [ZHA](#zha) |
-| Home Assistant | Bluetooth LE | [BTHome](#home-assistant-with-bluetooth-le-bthome) |
-| Homey Pro | Zigbee or Bluetooth LE | [SENSY-ONE app in the Homey App Store](https://homey.app/en-nl/app/com.sensy-one/SENSY-ONE/test/) |
-| Home Assistant | Matter over Thread | [Matter integration](#matter-home-assistant-homey-pro-and-apple-home) and a reachable Thread border router |
-| Homey Pro with Thread | Matter over Thread | [Homey's built-in Matter support](#matter-home-assistant-homey-pro-and-apple-home) |
-| Apple Home | Matter over Thread | [Home app](#matter-home-assistant-homey-pro-and-apple-home) and a compatible Thread network |
+AirBee tells you when a room needs fresh air. It measures CO₂, temperature, humidity and air pressure and runs on a replaceable battery, so you can place it without a cable. You choose how it connects locally to Home Assistant and Homey Pro: Zigbee, Bluetooth LE (BTHome) or Matter over Thread.
 
-The Zigbee and BLE integrations provide CO₂, temperature, humidity and pressure measurements.
-AirBee uses one wireless mode at a time and can join one Zigbee network at a time.
-In Matter mode, the firmware exposes all four measurements and a CO₂ derived
-Air Quality category. Which sensors appear depends on the controller; Apple
-Home may show fewer measurements. Matter requires the universal firmware.
+This repository holds the firmware and the setup guide. For specifications, see the product page for the [AirBee (Black)](https://sensy-one.com/products/airbee-black) or the [AirBee (White)](https://sensy-one.com/products/airbee-white).
 
-Key features:
+## Get started
 
-- Selectable Zigbee, Bluetooth Low Energy or Matter over Thread connectivity
-- Home Assistant support through Zigbee2MQTT, ZHA or BTHome
-- Homey Pro support through the SENSY-ONE app, with Zigbee and Bluetooth LE
-- Apple Home support through Matter, with sharing across multiple Matter apps
-- Five-minute CO₂, temperature, humidity and pressure measurements
-- Pressure compensation for CO₂ measurements
-- Automatic CO₂ baseline calibration
-- Manual outdoor-air calibration when needed
-- Signed Bluetooth firmware updates without programming hardware
+### What you need
 
-## Getting Started
+- AirBee and the battery that comes with it.
+- One of these:
+  - Zigbee: Home Assistant with ZHA or Zigbee2MQTT and a Zigbee coordinator, or Homey Pro with the [SENSY-ONE app](https://homey.app/a/com.sensy-one/).
+  - Bluetooth LE: Home Assistant with a Bluetooth adapter or a Bluetooth proxy within range of AirBee, or Homey Pro with the SENSY-ONE app.
+  - Matter over Thread: Home Assistant or Apple Home, plus a Thread border router.
+  - Matter in Home Assistant: the [Matter integration](https://www.home-assistant.io/integrations/matter/) set up, and the Home Assistant Companion app on your phone.
 
-1. Insert a **SAFT LS17500 3.6 V battery**, following the + and − markings.
-   AirBee starts automatically. Leave the button released while inserting the
-   battery; holding it during startup starts CO₂ calibration.
-2. With Universal, the startup colour shows the mode: **yellow for Zigbee**,
-   **blue for Bluetooth** or **purple for Matter**. A new device starts in Zigbee.
-3. Use the button controls below to select a wireless mode, then follow the
-   connection steps for your platform below.
+AirBee uses one wireless mode at a time. A new AirBee starts in Zigbee mode. The LED stays off in normal use to save battery; it only lights up at start-up and when you use the button.
 
-### Button Controls
+### 1. Power on
 
-> **Original firmware v1.0.1  different button controls**
-> Your AirBee supports Zigbee and Bluetooth and uses different button controls.
-> Expand **Original firmware controls** below.
+1. Fit the battery in AirBee, matching the + and − markings. Do not press the button while you insert the battery.
+2. Watch the LED. It flashes four times in the colour of the wireless mode AirBee is in:
+   - Yellow: Zigbee.
+   - Blue: Bluetooth.
+   - Purple: Matter.
+
+To see the mode again later, short-press the button.
+
+AirBee remembers its mode when you change the battery.
+
+### 2. Connect to your network
+
+A new AirBee starts in Zigbee mode. Choose Zigbee, Bluetooth or Matter here.
+
+1. Hold the button. The LED steps through the colours in this order: yellow (Zigbee), blue (Bluetooth), purple (Matter), blinking green (firmware update), fast red blinking (reset).
+2. Release the button when the LED shows the colour of the mode you want.
+3. AirBee confirms your choice with four flashes. Its pairings for each mode are kept when you switch.
+
+If you end up in update mode by mistake, remove the battery, wait a moment and insert it again. AirBee starts in its normal mode.
 
 <details>
-<summary><strong>Original firmware controls v1.0.1</strong></summary>
+<summary>Optional: AirBee flashes red at start-up (Original firmware)</summary>
 
-| Button action | What happens |
-|---|---|
-| Hold and release at four **red or blue flashes** | Switch between Zigbee and Bluetooth |
-| Keep holding and release at **green flashes** | Start firmware update |
-| Keep holding until **fast red blinking**, then release | Clear Zigbee pairing and restart |
-| Short press | No action |
-| Hold while inserting the battery; release when red and blue alternate | Start outdoor-air calibration |
+Red flashes mean the AirBee runs the Original firmware v1.0.1. It has Zigbee and Bluetooth only: red is Zigbee, blue is Bluetooth. A short press of the button does nothing.
 
-At startup, **red flashes mean Zigbee** and **blue flashes mean Bluetooth**.
-Install Universal for Matter and the colour selection described below.
+To switch mode on the Original firmware:
+
+1. Hold the button for about 5 seconds, until the LED flashes four times in the colour of the other mode: blue for Bluetooth, red for Zigbee.
+2. Release the button straight away. If you keep holding, after about 12 seconds the Original firmware selects firmware update mode (green), and after about 20 seconds it selects a Zigbee reset (fast red blinking). AirBee switches mode and restarts.
+
+To use Matter, update to the Universal firmware first, see [Firmware updates](#firmware-updates).
 
 </details>
 
-For **Universal v1.1.1**, keep the button pressed and **release at the colour
-for what you want to do**:
+### 3. Add to Home Assistant
 
-| Release at | Action |
-|---|---|
-| **Yellow** | Zigbee |
-| **Blue** | Bluetooth LE / BTHome |
-| **Purple** | Matter over Thread |
-| **Blinking green** | Firmware update |
-| **Fast red blinking** | Reset the current mode |
+**ZHA**
 
-The colours appear in this order while you keep holding. To choose Matter,
-keep holding through yellow and blue, then release at purple. Four flashes
-confirm your selection.
+AirBee must be in Zigbee mode. AirBee uses standard Zigbee measurement clusters, so no converter or quirk is needed. For help with ZHA, see the [ZHA documentation](https://www.home-assistant.io/integrations/zha/).
 
-**Short press:** show the current mode with four flashes. In Matter mode, this
-also opens a five-minute pairing window.
+1. In Home Assistant, go to **Settings > Devices & services > Zigbee Home Automation** and select **Add device**.
+2. Remove the battery, wait a moment and insert it again with the button released. AirBee starts looking for a network 1 second after start-up.
+3. Wait until ZHA has finished the interview and shows the device as **SENSY-ONE AirBee**.
+4. Check the entities. AirBee sends its first reading as soon as it has joined, then every 5 minutes: CO₂, temperature, humidity and pressure. Setup is complete.
 
-AirBee remembers your mode and pairings when you switch modes or change the
-battery. Keep it in Matter mode to use Home Assistant, Homey and Apple Home
-together. The LED stays off during normal operation.
+If the network was not open in time, AirBee tries again after 5, 10 and 20 minutes and then every 30 minutes. To try again straight away, remove and reinsert the battery.
 
-Reset applies to the mode you were using before the press. It clears that
-mode's Zigbee or Matter pairings; Bluetooth only restarts. CO₂ calibration is
-kept. For outdoor-air calibration, see [CO₂ Calibration](#co₂-calibration).
+**Zigbee2MQTT**
 
-### Home Assistant with Zigbee
+AirBee must be in Zigbee mode. AirBee uses standard Zigbee measurement clusters, so no external converter is needed.
 
-Use either Zigbee2MQTT or ZHA with a compatible Zigbee coordinator. Start pairing
-in your chosen integration:
+1. Make sure Zigbee2MQTT sends its devices to Home Assistant: turn on **Home Assistant integration** in Zigbee2MQTT and set up the [MQTT integration](https://www.home-assistant.io/integrations/mqtt/) on the same broker. See the [Zigbee2MQTT guide](https://www.zigbee2mqtt.io/guide/usage/integrations/home_assistant.html).
+2. In Zigbee2MQTT, select **Permit join (All)**.
+3. Remove the battery, wait a moment and insert it again with the button released.
+4. Wait until Zigbee2MQTT has finished the interview and shows the device as model **AirBee** from **SENSY-ONE**. Zigbee2MQTT may list AirBee as not supported, with a generated definition. This is expected: the four measurements still appear.
+5. Check the entities on the device page of AirBee in Home Assistant. The first reading arrives as soon as AirBee has joined, then every 5 minutes.
+6. Turn **Permit join** off again. Setup is complete.
 
-#### Zigbee2MQTT
+If the network was not open in time, AirBee tries again after 5, 10 and 20 minutes and then every 30 minutes. To try again straight away, remove and reinsert the battery.
 
-Open Zigbee2MQTT and enable **Permit join**. To make measurements appear in
-Home Assistant, enable Zigbee2MQTT's **Home Assistant discovery** and set up the
-[MQTT integration](https://www.home-assistant.io/integrations/mqtt/) in Home
-Assistant using the same MQTT broker. See the
-[Zigbee2MQTT setup guide](https://www.zigbee2mqtt.io/guide/usage/integrations/home_assistant.html).
+**BTHome**
 
-#### ZHA
+AirBee must be in Bluetooth mode. AirBee only broadcasts its readings in the BTHome format; there is nothing to pair. The [BTHome integration](https://www.home-assistant.io/integrations/bthome/) is built into Home Assistant.
 
-In Home Assistant, open **Settings > Connectivity > Zigbee > Add device**.
-If ZHA is not set up yet, follow the
-[ZHA setup guide](https://www.home-assistant.io/integrations/zha/).
+1. Make sure Home Assistant has a working Bluetooth adapter or a Bluetooth proxy within range of AirBee.
+2. Remove the battery, wait a moment and insert it again with the button released. AirBee broadcasts a first reading right after start-up.
+3. In Home Assistant, go to **Settings > Devices & services**. AirBee appears under **Discovered** as a BTHome device.
+4. Select **Add** and confirm.
+5. Check the entities. AirBee broadcasts new readings every 5 minutes. Setup is complete.
 
-#### Pair AirBee
+If AirBee is not discovered, check that it flashes blue at start-up and move the Bluetooth adapter or proxy closer.
 
-1. Enable joining as described above for your integration.
-2. Select **Zigbee (yellow)**. If AirBee is already powered on, remove the
-   battery, wait a moment and reinsert it with the button released.
-3. AirBee searches for a network automatically. Wait for the interview to finish,
-   then name the device and assign it to a room in Home Assistant.
+**Matter**
 
-If AirBee was previously paired, follow [Reset & Re-pair](#reset--re-pair) below.
-Allow up to five minutes for measurements to appear.
+AirBee must be in Matter mode. Several Matter controllers can share the same AirBee. Which measurements appear depends on the controller; Apple Home may show fewer.
 
-### Reset & Re-pair
+1. Make sure a Thread border router is on, for example a HomePod mini or an Apple TV with Thread. Keep AirBee and your phone close to it during setup.
+2. Switch AirBee to Matter mode: hold the button and release it at purple.
+3. Short-press the button. This opens a pairing window for 5 minutes.
+4. In the Home Assistant Companion app, go to **Settings > Devices & services > Add device > Add Matter device** and scan the QR code below, or enter the setup code **3497-011-2332**. Your phone needs the Thread credentials of your border router, see [Thread in Home Assistant](https://www.home-assistant.io/integrations/thread/).
 
-To move AirBee to another Zigbee network:
+   [![AirBee Matter QR code, setup code 3497-011-2332](docs/images/matter-pairing-label.svg)](docs/images/matter-pairing-label.svg)
+5. Wait until Home Assistant shows AirBee with its CO₂, temperature, humidity and pressure readings. Setup is complete.
 
-1. Select **Zigbee** by releasing the button at **yellow**.
-2. Enable pairing on your Zigbee coordinator.
-3. Hold the button through the mode colours and green update indication.
-   Release at **fast red blinking**.
-4. AirBee restarts in Zigbee mode and searches for a network.
+If the pairing window has closed, short-press the button again.
 
-### Home Assistant with Bluetooth LE (BTHome)
+### 4. Add to Homey Pro
 
-1. Make sure Home Assistant's Bluetooth integration is set up with a working
-   Bluetooth adapter or Bluetooth proxy.
-2. Select **Bluetooth (blue)** using the button.
-3. In Home Assistant, open **Settings > Devices & services** and add the
-   discovered **BTHome** device. No Bluetooth pairing or pairing reset is needed.
+AirBee must be in Zigbee or Bluetooth mode.
 
-[BTHome](https://www.home-assistant.io/integrations/bthome/) is built into Home
-Assistant; no custom integration is required.
+1. Install the [SENSY-ONE app](https://homey.app/a/com.sensy-one/) on your Homey Pro.
+2. In the Homey app, go to **Devices**, select **+** and choose **SENSY-ONE**, then **AirBee Zigbee** or **AirBee BLE**, matching the mode of AirBee.
+3. When Homey starts searching, remove the battery, wait a moment and insert it again with the button released:
+   - Zigbee: AirBee joins straight away and Homey adds it.
+   - Bluetooth: AirBee broadcasts straight away. Select the **AirBee BLE** device in the list and confirm.
+4. Wait for the first reading. AirBee reports every 5 minutes. Setup is complete.
 
-Place AirBee where room air can reach the sensor and allow up to five minutes
-for measurements to appear. The LED stays off during normal operation to save
-power. A short button press does not trigger a measurement.
+In Zigbee mode, if the network was not open in time, AirBee tries again after 5, 10 and 20 minutes and then every 30 minutes. To try again straight away, remove and reinsert the battery.
 
-### Connect with Homey Pro
+### Optional steps
 
-1. Open [SENSY-ONE in the Homey App Store](https://homey.app/en-nl/app/com.sensy-one/test/)
-   and select **Install App**. Sign in and choose your Homey Pro.
-2. In Homey, go to **Devices, Add device, SENSY-ONE** and choose **AirBee Zigbee**
-   or **AirBee BLE**, matching your sensor's wireless mode.
+<details>
+<summary>Optional: Add to Apple Home</summary>
 
-The app is under review by Homey, but you can already install and use it through
-the test link above. The App Store warning means the review is still pending.
+AirBee must be in Matter mode. Apple Home may show fewer measurements than other controllers.
 
-### Matter: Home Assistant, Homey Pro and Apple Home
+1. Make sure a Thread border router is on, for example a HomePod mini or an Apple TV with Thread. Keep AirBee and your phone close to it during setup.
+2. Switch AirBee to Matter mode: hold the button and release it at purple.
+3. Short-press the button. This opens a pairing window for 5 minutes.
+4. In Apple Home, tap **+ > Add Accessory**, then scan the QR code below, or enter the setup code **3497-011-2332**. See [Apple's guide](https://support.apple.com/en-us/102135).
 
-> **Matter over Thread beta, not officially Matter-certified.**
-> SENSY-ONE is offering this beta to gauge customer interest and collect feedback.
-> Tell us how it works for you through [GitHub Issues](https://github.com/sensy-one/AirBee/issues).
+   [![AirBee Matter QR code, setup code 3497-011-2332](docs/images/matter-pairing-label.svg)](docs/images/matter-pairing-label.svg)
+5. Wait until Apple Home shows AirBee with its readings.
 
-Choose Matter to use the same AirBee in Home Assistant, Homey and Apple Home.
-**Leave AirBee in Matter mode when using these apps together.**
+If the pairing window has closed, short-press the button again.
 
-#### First Pairing
+</details>
 
-1. Make sure a compatible **Thread border router** is available, such as Homey
-   Pro with Thread, HomePod mini or a compatible Apple TV with Thread. Keep
-   AirBee and your phone near the border router during setup.
-2. Hold the button and release at **purple** to select **Matter**.
-3. Press the button briefly to open a five-minute pairing window.
-4. Add a new Matter device in one app and scan the QR, or enter
-   **3497-011-2332** (**34970112332** without separators).
-5. Wait for the app to confirm that AirBee has been added. Allow up to five
-   minutes for measurements to appear.
+<details>
+<summary>Optional: Reset and pair again</summary>
 
-###
+When you move AirBee to another Zigbee network or another Matter controller.
 
-<a href="docs/images/matter-pairing-label.svg"><img src="docs/images/matter-pairing-label.svg" alt="AirBee Matter QR code and setup code 3497-011-2332" width="176" height="197"></a>
+A reset does not clear the CO₂ calibration.
 
-| App | Add AirBee |
-|---|---|
-| Home Assistant | Use the Companion app: **Settings > Connectivity > Matter > Add device > No, it's new** |
-| Homey Pro | **Devices > New device > Matter > Connect via Homey Pro** |
-| Apple Home | **> Add Accessory**, then scan the QR or enter the setup code |
+On the Universal firmware v1.1.1, a reset clears the pairings of the mode AirBee is in:
 
-Use this QR or setup code for the first pairing of an unpaired AirBee running
-the universal firmware.
+1. Choose the mode you want to reset (Zigbee or Matter).
+2. Hold the button through all the colours and release it at fast red blinking. AirBee clears the pairings of that mode and restarts. In Bluetooth mode a reset only restarts AirBee.
+3. Pair it again as in [step 3](#3-add-to-home-assistant) or [step 4](#4-add-to-homey-pro), or in Apple Home.
 
-Official setup instructions: [Home Assistant](https://www.home-assistant.io/integrations/matter/#adding-a-matter-device-to-home-assistant),
-[Homey](https://support.homey.app/hc/en-us/articles/9075551662108-Add-a-Matter-device-to-Homey),
-[Apple Home](https://support.apple.com/en-us/102135).
+On the Original firmware v1.0.1, a reset always clears the Zigbee network data:
 
-If AirBee is not found, check that it is in Matter mode and that the Thread
-border router is on. Move closer and briefly press the button to reopen the
-pairing window.
+1. Open joining on the new coordinator.
+2. Hold the button for about 20 seconds, past the four flashes and the green flashes, until the LED blinks red fast, then release it.
+3. AirBee clears its Zigbee network data and restarts in Zigbee mode, even if it was in Bluetooth mode, and looks for a network.
 
-## Measurements and Accuracy
+Switching between Zigbee and Bluetooth does not clear the Zigbee network data, so AirBee rejoins the same network when you switch back.
 
-| Measurement | Sensor | Sensor range | Typical accuracy |
-|---|---|---:|---:|
-| CO₂ | [Senseair Sunrise](https://senseair.com/product/sunrise/) | 0–10,000 ppm | ±30 ppm + 3% of reading |
-| Temperature | [Sensirion SHT45](https://sensirion.com/products/catalog/SHT45) | −40 to 125 °C | ±0.1 °C |
-| Relative humidity | [Sensirion SHT45](https://sensirion.com/products/catalog/SHT45) | 0–100 %RH | ±1.0 %RH |
-| Pressure | [Bosch BMP581](https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/) | 300–1,250 hPa | ±30 Pa absolute at 300–1,100 hPa and −5 to 65 °C; ±6 Pa relative at 700–1,100 hPa and 15 to 55 °C |
+</details>
 
-Published resolution:
+<details>
+<summary>Optional: Calibrate CO₂ outdoors</summary>
 
-- CO₂: 1 ppm
-- Temperature: 0.01 °C
-- Relative humidity: 0.01 %RH
-- Pressure: 1 hPa
+AirBee calibrates itself against fresh air. Use this only if the readings look offset.
 
-Temperature is transmitted in degrees Celsius. A smart-home frontend can display
-the same measurement in Fahrenheit.
+Calibrate only in clean, stable outdoor air.
 
-## Power and Battery Life
-
-AirBee is designed for the **SAFT LS17500**, a 3.6 V lithium-thionyl-chloride
-battery with **3,600 mAh** nominal capacity, with one measurement cycle every
-five minutes.
-
-| Wireless mode | Average current | No self-discharge | 1% self-discharge per year |
-|---|---:|---:|---:|
-| Zigbee | **14.74 µA** | **27.88 years** | **≈24.58 years** |
-| Bluetooth LE | **12.44 µA** | **33.04 years** | **≈28.53 years** |
-| Matter over Thread | **15.86 µA** | **25.91 years** | **≈23.03 years** |
-
-### Performance Test
-
-- [Zigbee - 14.74 µA average over 5 hours](docs/images/airbee-zigbee-power-test-5h.png)
-- [Bluetooth LE - 12.44 µA average over 5 hours](docs/images/airbee-ble-power-test-5h.png)
-- [Matter over Thread - 15.86 µA average over 5 hours](docs/images/airbee-matter-power-test-5h.png)
-
-## Wireless Connectivity
-
-### Zigbee
-
-AirBee operates as a sleepy end device and publishes standard Zigbee Cluster
-Library measurements:
-
-| Cluster | ID |
-|---|---:|
-| Basic | `0x0000` |
-| Identify | `0x0003` |
-| Temperature Measurement | `0x0402` |
-| Pressure Measurement | `0x0403` |
-| Relative Humidity Measurement | `0x0405` |
-| Carbon Dioxide Concentration Measurement | `0x040D` |
-
-- Model: `AirBee`
-- Manufacturer: `SENSY-ONE`
-
-No manufacturer-specific measurement payload or custom Zigbee stack is used.
-
-### Bluetooth Low Energy
-
-Bluetooth mode works with Home Assistant through its built-in
-[BTHome integration](https://www.home-assistant.io/integrations/bthome/).
-No custom integration or pairing is needed.
-
-AirBee sends CO₂, temperature, humidity and pressure using
-[BTHome v2](https://bthome.io/). Allow up to five minutes for the next broadcast.
-
-### Matter over Thread
-
-Matter mode operates as a sleepy Thread end device and exposes CO₂,
-temperature, relative humidity, atmospheric pressure and a CO₂-based Air Quality
-category. The displayed sensors depend on the app. Multiple Matter controllers
-can share the same device without switching wireless mode.
-
-Bluetooth is used during Matter setup. Normal Matter communication uses Thread;
-it does not use BTHome advertisements or Zigbee. A reachable Thread network is
-needed for ongoing connectivity.
-
-## CO₂ Calibration
-
-AirBee uses automatic CO₂ baseline calibration with a fresh-air reference of
-430 ppm. Calibration is retained between measurements, even while the CO₂ sensor
-is powered down.
-
-For installation or service, AirBee also provides a protected outdoor-air
-calibration:
-
-1. Place AirBee outdoors, away from people, open doors, combustion sources and
-   traffic exhaust.
+1. Place AirBee outdoors, away from people, open doors, traffic and anything that burns fuel.
 2. Remove the battery and wait a moment.
-3. Hold the button while inserting the battery. Calibration starts immediately;
-   release the button when the LED starts **pulsing white**.
-4. Leave AirBee undisturbed outdoors while the Sunrise takes repeated
-   stabilization measurements and calibrates, which takes approximately ten
-   minutes.
-5. A solid green LED confirms success; a solid red LED indicates that
-   calibration failed. The result remains visible until power is removed.
-6. Remove the battery, wait a moment and reinsert it with the button released.
-   AirBee starts in its previously selected wireless mode.
+3. Hold the button while you insert the battery. Release it when the LED starts alternating red and blue.
+4. Leave AirBee alone for about 10 minutes. It takes a series of readings and then calibrates. It sends no data during calibration and the button does nothing.
+5. Read the result. Solid green means success, solid red means calibration failed. The LED stays on until you remove the battery.
+6. Remove the battery, wait a moment and insert it again with the button released. AirBee starts in its stored wireless mode with the new calibration.
 
-Only use this procedure when AirBee is exposed to clean, stable outdoor air. Do
-not calibrate indoors, near a person breathing onto the sensor, close to a road,
-or near combustion equipment.
+If the result is red, bring AirBee back into stable outdoor air and run the calibration again.
 
-## Firmware Updates
+</details>
 
-Update AirBee wirelessly over Bluetooth Low Energy with Silicon Labs
-Simplicity Connect.
+## Firmware updates
 
-Choose the update for your AirBee:
+> [!WARNING]
+> Keep the AirBee powered until it has restarted on the new firmware.
 
-| Firmware | File |
-|---|---|
-| Universal **v1.1.1** — Zigbee, Bluetooth LE and Matter over Thread | [AirBee-update-v1.1.1.gbl](firmware/v1.1.1/AirBee-update-v1.1.1.gbl) |
-| Original **v1.0.1** — Zigbee and Bluetooth LE | [AirBee-update-v1.0.1.gbl](firmware/v1.0.1/AirBee-update-v1.0.1.gbl) |
+New firmware is published in [`firmware/`](firmware/). There is one file for each firmware:
 
-1. Save the chosen `.gbl` file on your phone. On GitHub, use **Download raw file**.
-2. Install Silicon Labs Simplicity Connect for
-   [Android](https://play.google.com/store/apps/details?id=com.siliconlabs.bledemo)
-   or [iOS](https://apps.apple.com/us/app/simplicity-connect/id1030932759).
-3. Hold the AirBee button through the mode colours and release at **blinking
-   green**.
-4. Open **Scan** in Simplicity Connect and connect to **AirBee DFU**.
+- Universal firmware v1.1.1, with Zigbee, Bluetooth LE and Matter over Thread: [AirBee-update-v1.1.1.gbl](firmware/v1.1.1/AirBee-update-v1.1.1.gbl) ([checksum](firmware/v1.1.1/SHA256SUMS)).
+- Original firmware v1.0.1, with Zigbee and Bluetooth LE: [AirBee-update-v1.0.1.gbl](firmware/v1.0.1/AirBee-update-v1.0.1.gbl) ([checksum](firmware/v1.0.1/SHA256SUMS)).
+
+### Update with Simplicity Connect
+
+AirBee updates over Bluetooth with the Silicon Labs Simplicity Connect app. It only accepts firmware signed by Sensy-One. This works from any wireless mode.
+
+Update mode lasts 5 minutes from the moment you enter it, including the upload, so connect and start the upload straight away. If time runs out, AirBee restarts; enter update mode again and retry.
+
+1. Open the `.gbl` file you want on GitHub and save it on your phone with **Download raw file**.
+2. Install Simplicity Connect for [Android](https://play.google.com/store/apps/details?id=com.siliconlabs.bledemo) or [iOS](https://apps.apple.com/us/app/simplicity-connect/id1030932759).
+3. Put AirBee in update mode. Hold the button and release it at the green flashes (on the Original firmware, after about 12 seconds). The green LED then blinks once per second while update mode is active.
+4. In Simplicity Connect, open **Scan** and connect to **AirBee DFU**.
 5. Tap **OTA Firmware**. Set **Type** to **Partial** and **Mode** to **Reliability**.
-6. Select the chosen `.gbl` file as the **Application** and tap **Upload**. Keep
-   your phone close to AirBee until it restarts.
+6. Select the `.gbl` file as the **Application** file and tap **Upload**. Keep your phone close to AirBee.
+7. Wait until the upload has finished. Keep the battery in AirBee until it has restarted on the new firmware. AirBee restarts within 3 seconds of a verified upload and starts in its stored wireless mode.
 
-The LED continues to blink green while AirBee is in firmware-update mode.
-AirBee verifies the update and restarts automatically within a few seconds,
-only firmware digitally signed by SENSY-ONE is accepted. Never remove the battery while an update is in progress.
+If an upload is interrupted, enter update mode again and upload the signed `.gbl` file again. Select only `.gbl` files, never BIN, ELF or S37 files. Silicon Labs explains the app in its [OTA guide](https://docs.silabs.com/bluetooth/11.1.2/bluetooth-bootloading-firmware-upgrade/using-simplicity-connect-for-ota-dfu).
 
-Use **Partial**: these files update the application and retain the existing
-updater. Do not select BIN, ELF or S37 files in the mobile updater. If no update
-is completed, the updater restarts after approximately five minutes; an
-interrupted upload can leave the application incomplete and require uploading
-the signed GBL again. See [Silicon Labs' OTA instructions](https://docs.silabs.com/bluetooth/11.1.2/bluetooth-bootloading-firmware-upgrade/using-simplicity-connect-for-ota-dfu).
+---
 
-## Hardware
+Questions or ideas? Join the community on Discord or open an [issue](../../issues).
 
-| Function | Component |
-|---|---|
-| Wireless MCU | Silicon Labs MGM240PA22VNA3 |
-| CO₂ | Senseair Sunrise |
-| Temperature and humidity | Sensirion SHT45-AD1F-R2 |
-| Atmospheric pressure | Bosch BMP581 |
-| Battery | SAFT LS17500, 3.6 V, 3,600 mAh Li-SOCl₂ |
+[![Join our Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FTB78Wprn66%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Join%20our%20Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge)](https://discord.com/invite/TB78Wprn66)
 
-The [BTHome license statement](docs/license-statement-bthome.pdf) is included in this repository.
-
-## Let's Connect
-
-- Questions or need help? Join our [Discord community](https://discord.gg/TB78Wprn66).
-- Found a bug or have an idea? Open an [issue on GitHub](https://github.com/sensy-one/AirBee/issues).
+[sensy-one.com](https://sensy-one.com) · [Licence](LICENSE.txt)
