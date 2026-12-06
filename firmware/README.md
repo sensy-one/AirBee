@@ -10,5 +10,5 @@ Labs Simplicity Connect: **Type: Partial**, **Mode: Reliability**.
 
 Checksums: [Universal](v1.1.1/SHA256SUMS), [Original](v1.0.1/SHA256SUMS).
 
-See the [setup instructions](../README.md#getting-started) and
+See the [setup instructions](../README.md#get-started) and
 [firmware update instructions](../README.md#firmware-updates).
