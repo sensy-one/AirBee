@@ -29,7 +29,7 @@ AirBee uses one wireless mode at a time. A new AirBee starts in Zigbee mode. The
 
 1. Fit the battery in AirBee, matching the + and − markings. Do not press the button while you insert the battery.
 2. Watch the LED. It flashes four times in the colour of the wireless mode AirBee is in:
-   - Yellow: Zigbee.
+   - Green: Zigbee.
    - Blue: Bluetooth.
    - Purple: Matter.
 
@@ -41,7 +41,7 @@ AirBee remembers its mode when you change the battery.
 
 A new AirBee starts in Zigbee mode. Choose Zigbee, Bluetooth or Matter here.
 
-1. Hold the button. The LED steps through the colours in this order: yellow (Zigbee), blue (Bluetooth), purple (Matter), blinking green (firmware update), fast red blinking (reset).
+1. Hold the button. The LED steps through the colours in this order: green (Zigbee), blue (Bluetooth), purple (Matter), blinking green (firmware update), fast red blinking (reset).
 2. Release the button when the LED shows the colour of the mode you want.
 3. AirBee confirms your choice with four flashes. Its pairings for each mode are kept when you switch.
 
