@@ -104,6 +104,8 @@ static void measurement_event_handler(sl_zigbee_af_event_t *event)
 
   if (!airbee_mode_is_bluetooth() && !airbee_zigbee_connected()) {
     airbee_sensors_abort();
+    airbee_zigbee_recover();
+    sl_zigbee_af_event_set_delay_ms(&measurement_event, 60000UL);
     return;
   }
 
