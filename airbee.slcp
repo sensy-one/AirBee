@@ -80,6 +80,7 @@ source:
   - path: src/platform/airbee_mode.c
   - path: src/sensors/airbee_sensors.c
   - path: src/zigbee/airbee_zigbee.c
+  - path: src/zigbee/airbee_rejoin.c
   - path: src/zigbee/airbee_zigbee_reset.c
 
 config_file:

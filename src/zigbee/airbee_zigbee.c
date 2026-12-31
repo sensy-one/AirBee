@@ -3,11 +3,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "airbee_rejoin.h"
 #include "airbee_sensors.h"
 #include "app/framework/include/af.h"
 #include "app/framework/plugin/end-device-support/end-device-support.h"
 #include "app/framework/util/attribute-table.h"
 #include "network-steering.h"
+#include "stack/include/network-formation.h"
 
 #define AIRBEE_ENDPOINT               1U
 #define AIRBEE_COORDINATOR_ENDPOINT   1U
@@ -16,7 +18,7 @@
 #define AIRBEE_JOIN_RETRY_MAX_MS      1800000UL
 #define AIRBEE_COMMISSIONING_AWAKE_MS 60000UL
 #define AIRBEE_REPORT_GAP_MS          20UL
-#define AIRBEE_REPORT_TIMEOUT_MS      8000UL
+#define AIRBEE_REPORT_TIMEOUT_MS      10000UL
 #define AIRBEE_RADIO_TX_POWER_DBM     10
 #define AIRBEE_DISABLED_POLL_MS       0x7FFFFFFFUL
 
@@ -41,6 +43,9 @@ static bool commissioning_active;
 static uint32_t join_retry_ms = AIRBEE_JOIN_RETRY_INITIAL_MS;
 static uint8_t report_index;
 static bool report_in_flight;
+static bool report_cycle_failed;
+static uint8_t report_generation;
+static uint8_t report_in_flight_generation;
 
 bool airbee_zigbee_connected(void)
 {
@@ -65,24 +70,88 @@ static void schedule_join_retry(void)
   }
 }
 
+static void schedule_recover_backoff(void)
+{
+  sl_zigbee_af_event_set_delay_ms(&join_event, airbee_rejoin_backoff_ms());
+  airbee_rejoin_advance_backoff();
+}
+
+static bool recovery_busy(void)
+{
+  return commissioning_active || sl_zigbee_is_performing_rejoin();
+}
+
+static void start_secure_rejoin(void)
+{
+  const sl_zigbee_network_status_t state = sl_zigbee_af_network_state();
+
+  if (recovery_busy()) {
+    return;
+  }
+
+  if (state == SL_ZIGBEE_JOINED_NETWORK
+      || state == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+    (void)sl_zigbee_af_start_move_cb();
+    airbee_rejoin_clear_move_request();
+    return;
+  }
+
+  if (state == SL_ZIGBEE_NO_NETWORK) {
+    const sl_status_t status
+      = sl_zigbee_find_and_rejoin_network(true,
+                                          0U,
+                                          SL_ZIGBEE_REJOIN_DUE_TO_APP_EVENT_1,
+                                          SL_ZIGBEE_DEVICE_TYPE_UNCHANGED);
+    if (status == SL_STATUS_OK) {
+      commissioning_active = true;
+      return;
+    }
+    if (!airbee_rejoin_credentials_known()) {
+      const sl_status_t steer = sl_zigbee_af_network_steering_start();
+      if (steer == SL_STATUS_OK) {
+        commissioning_active = true;
+      }
+    }
+  }
+}
+
 static void join_event_handler(sl_zigbee_af_event_t *event)
 {
+  const sl_zigbee_network_status_t state = sl_zigbee_af_network_state();
+  airbee_rejoin_action_t action;
+
   (void)event;
-  if (!zigbee_enabled || airbee_zigbee_connected() || commissioning_active) {
+  if (!zigbee_enabled || airbee_zigbee_connected()) {
     return;
   }
 
-  if (sl_zigbee_af_network_state() == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
-    (void)sl_zigbee_af_start_move_cb();
-    sl_zigbee_af_event_set_delay_ms(&join_event, 1000UL);
-    return;
-  }
-
-  const sl_status_t status = sl_zigbee_af_network_steering_start();
-  if (status == SL_STATUS_OK) {
-    commissioning_active = true;
-  } else {
-    schedule_join_retry();
+  action = airbee_rejoin_decide(state,
+                                zigbee_enabled,
+                                commissioning_active,
+                                sl_zigbee_is_performing_rejoin(),
+                                commissioning_active);
+  switch (action) {
+    case AIRBEE_REJOIN_WAIT_SDK:
+      if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
+        sl_zigbee_af_event_set_delay_ms(&join_event, 10000UL);
+      }
+      return;
+    case AIRBEE_REJOIN_TRY_SECURE:
+      start_secure_rejoin();
+      if (!commissioning_active && !airbee_zigbee_connected()) {
+        schedule_recover_backoff();
+      }
+      return;
+    case AIRBEE_REJOIN_STEER:
+      start_secure_rejoin();
+      if (!commissioning_active) {
+        schedule_join_retry();
+      }
+      return;
+    case AIRBEE_REJOIN_IDLE:
+    case AIRBEE_REJOIN_BACKOFF:
+    default:
+      return;
   }
 }
 
@@ -185,6 +254,17 @@ static uint16_t report_cluster_id(uint8_t index)
   return cluster_ids[index];
 }
 
+static void finish_report_cycle(void)
+{
+  report_in_flight = false;
+  sl_zigbee_af_event_set_inactive(&report_event);
+  sl_zigbee_af_event_set_inactive(&report_timeout_event);
+  airbee_rejoin_note_cycle_result(!report_cycle_failed);
+  if (airbee_rejoin_should_request_move()) {
+    airbee_zigbee_recover();
+  }
+}
+
 static void report_timeout_event_handler(sl_zigbee_af_event_t *event)
 {
   (void)event;
@@ -192,9 +272,8 @@ static void report_timeout_event_handler(sl_zigbee_af_event_t *event)
     return;
   }
 
-  report_in_flight = false;
-  sl_zigbee_af_event_set_inactive(&report_event);
-  airbee_zigbee_recover();
+  report_cycle_failed = true;
+  finish_report_cycle();
 }
 
 static void report_sent_callback(sl_zigbee_outgoing_message_type_t type,
@@ -210,17 +289,18 @@ static void report_sent_callback(sl_zigbee_outgoing_message_type_t type,
   (void)message_length;
   (void)message;
 
-  if (report_in_flight) {
-    report_in_flight = false;
-    sl_zigbee_af_event_set_inactive(&report_timeout_event);
-    if (status != SL_STATUS_OK) {
-      sl_zigbee_af_event_set_inactive(&report_event);
-      airbee_zigbee_recover();
-      return;
-    }
-    ++report_index;
-    sl_zigbee_af_event_set_delay_ms(&report_event, AIRBEE_REPORT_GAP_MS);
+  if (!report_in_flight
+      || report_in_flight_generation != report_generation) {
+    return;
   }
+
+  report_in_flight = false;
+  sl_zigbee_af_event_set_inactive(&report_timeout_event);
+  if (status != SL_STATUS_OK) {
+    report_cycle_failed = true;
+  }
+  ++report_index;
+  sl_zigbee_af_event_set_delay_ms(&report_event, AIRBEE_REPORT_GAP_MS);
 }
 
 static void report_event_handler(sl_zigbee_af_event_t *event)
@@ -258,37 +338,53 @@ static void report_event_handler(sl_zigbee_af_event_t *event)
                                                   report_sent_callback);
     if (status == SL_STATUS_OK) {
       report_in_flight = true;
+      report_in_flight_generation = report_generation;
       sl_zigbee_af_event_set_delay_ms(&report_timeout_event,
                                       AIRBEE_REPORT_TIMEOUT_MS);
       return;
     }
+    report_cycle_failed = true;
     ++report_index;
   }
+
+  finish_report_cycle();
 }
 
 void airbee_zigbee_recover(void)
 {
   sl_zigbee_network_status_t state;
+  airbee_rejoin_action_t action;
 
-  if (!zigbee_enabled || commissioning_active) {
+  if (!zigbee_enabled) {
     return;
   }
 
   state = sl_zigbee_af_network_state();
-  if (state == SL_ZIGBEE_JOINED_NETWORK) {
-    return;
-  }
+  action = airbee_rejoin_decide(state,
+                                zigbee_enabled,
+                                commissioning_active,
+                                sl_zigbee_is_performing_rejoin(),
+                                commissioning_active);
 
   report_in_flight = false;
   sl_zigbee_af_event_set_inactive(&report_event);
   sl_zigbee_af_event_set_inactive(&report_timeout_event);
 
-  if (state == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
-    (void)sl_zigbee_af_start_move_cb();
+  if (action == AIRBEE_REJOIN_IDLE) {
+    return;
   }
 
-  if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
-    sl_zigbee_af_event_set_delay_ms(&join_event, 1000UL);
+  if (action == AIRBEE_REJOIN_TRY_SECURE) {
+    start_secure_rejoin();
+  }
+
+  if (!sl_zigbee_af_event_is_scheduled(&join_event)
+      && action != AIRBEE_REJOIN_IDLE) {
+    if (action == AIRBEE_REJOIN_WAIT_SDK) {
+      sl_zigbee_af_event_set_delay_ms(&join_event, 10000UL);
+    } else {
+      schedule_recover_backoff();
+    }
   }
 }
 
@@ -297,6 +393,7 @@ void airbee_zigbee_init(bool enabled,
 {
   zigbee_enabled = enabled;
   connection_callback = callback;
+  airbee_rejoin_reset();
 
   sl_zigbee_af_event_init(&join_event, join_event_handler);
   sl_zigbee_af_event_init(&report_event, report_event_handler);
@@ -308,10 +405,16 @@ void airbee_zigbee_init(bool enabled,
   if (!zigbee_enabled) {
     disable_zigbee_activity();
   } else if (airbee_zigbee_connected()) {
+    airbee_rejoin_mark_joined();
     if (connection_callback != NULL) {
       connection_callback(true);
     }
   } else {
+    const sl_zigbee_network_status_t state = sl_zigbee_af_network_state();
+    if (state == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT
+        || state == SL_ZIGBEE_JOINING_NETWORK) {
+      airbee_rejoin_mark_joined();
+    }
     sl_zigbee_af_event_set_delay_ms(&join_event, 1000UL);
   }
 }
@@ -323,8 +426,10 @@ void airbee_zigbee_publish(void)
   }
 
   update_measurement_attributes();
+  ++report_generation;
   report_index = 0U;
   report_in_flight = false;
+  report_cycle_failed = false;
   sl_zigbee_af_event_set_inactive(&report_timeout_event);
   sl_zigbee_af_event_set_active(&report_event);
 }
@@ -339,6 +444,7 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status)
   if (status == SL_STATUS_NETWORK_UP) {
     commissioning_active = false;
     join_retry_ms = AIRBEE_JOIN_RETRY_INITIAL_MS;
+    airbee_rejoin_mark_joined();
     sl_zigbee_af_event_set_inactive(&join_event);
     (void)sl_zigbee_set_radio_power(AIRBEE_RADIO_TX_POWER_DBM);
     sl_zigbee_af_set_default_poll_control_cb(SL_ZIGBEE_AF_SHORT_POLL);
@@ -358,7 +464,8 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status)
     }
     if (!commissioning_active
         && !sl_zigbee_af_event_is_scheduled(&join_event)) {
-      sl_zigbee_af_event_set_delay_ms(&join_event, 1000UL);
+      sl_zigbee_af_event_set_delay_ms(&join_event,
+                                      airbee_rejoin_backoff_ms());
     }
   }
 }

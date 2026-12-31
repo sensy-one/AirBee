@@ -9,6 +9,7 @@ keys/
 /build/
 /generated/
 /autogen/
+/tests/host/test_airbee_rejoin
 *.bin
 *.gbl
 *.s37
