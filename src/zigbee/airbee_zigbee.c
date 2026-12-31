@@ -81,6 +81,13 @@ static bool recovery_busy(void)
   return commissioning_active || sl_zigbee_is_performing_rejoin();
 }
 
+static void schedule_sdk_wait(void)
+{
+  if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
+    sl_zigbee_af_event_set_delay_ms(&join_event, 10000UL);
+  }
+}
+
 static void start_secure_rejoin(void)
 {
   const sl_zigbee_network_status_t state = sl_zigbee_af_network_state();
@@ -97,13 +104,16 @@ static void start_secure_rejoin(void)
   }
 
   if (state == SL_ZIGBEE_NO_NETWORK) {
+    /* SDK 2025.6.3: find_and_rejoin is valid after stored network context
+     * exists. Do not reuse commissioning_active here — that flag is cleared
+     * only by NETWORK_UP or steering complete, so a failed rejoin would
+     * stall recovery. Busy state is sl_zigbee_is_performing_rejoin(). */
     const sl_status_t status
       = sl_zigbee_find_and_rejoin_network(true,
                                           0U,
                                           SL_ZIGBEE_REJOIN_DUE_TO_APP_EVENT_1,
                                           SL_ZIGBEE_DEVICE_TYPE_UNCHANGED);
     if (status == SL_STATUS_OK) {
-      commissioning_active = true;
       return;
     }
     if (!airbee_rejoin_credentials_known()) {
@@ -132,19 +142,21 @@ static void join_event_handler(sl_zigbee_af_event_t *event)
                                 commissioning_active);
   switch (action) {
     case AIRBEE_REJOIN_WAIT_SDK:
-      if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
-        sl_zigbee_af_event_set_delay_ms(&join_event, 10000UL);
-      }
+      schedule_sdk_wait();
       return;
     case AIRBEE_REJOIN_TRY_SECURE:
       start_secure_rejoin();
-      if (!commissioning_active && !airbee_zigbee_connected()) {
+      if (recovery_busy()) {
+        schedule_sdk_wait();
+      } else if (!airbee_zigbee_connected()) {
         schedule_recover_backoff();
       }
       return;
     case AIRBEE_REJOIN_STEER:
       start_secure_rejoin();
-      if (!commissioning_active) {
+      if (recovery_busy()) {
+        schedule_sdk_wait();
+      } else if (!airbee_zigbee_connected()) {
         schedule_join_retry();
       }
       return;
@@ -380,8 +392,8 @@ void airbee_zigbee_recover(void)
 
   if (!sl_zigbee_af_event_is_scheduled(&join_event)
       && action != AIRBEE_REJOIN_IDLE) {
-    if (action == AIRBEE_REJOIN_WAIT_SDK) {
-      sl_zigbee_af_event_set_delay_ms(&join_event, 10000UL);
+    if (action == AIRBEE_REJOIN_WAIT_SDK || recovery_busy()) {
+      schedule_sdk_wait();
     } else {
       schedule_recover_backoff();
     }
@@ -453,7 +465,10 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status)
     if (connection_callback != NULL) {
       connection_callback(true);
     }
-  } else if (status == SL_STATUS_NETWORK_DOWN) {
+  } else if (status == SL_STATUS_NETWORK_DOWN
+             || status == SL_STATUS_NOT_JOINED
+             || status == SL_STATUS_ZIGBEE_MOVE_FAILED
+             || status == SL_STATUS_NO_BEACONS) {
     report_in_flight = false;
     sl_zigbee_af_event_set_inactive(&report_event);
     sl_zigbee_af_event_set_inactive(&report_timeout_event);
@@ -462,8 +477,9 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status)
     if (connection_callback != NULL) {
       connection_callback(false);
     }
-    if (!commissioning_active
-        && !sl_zigbee_af_event_is_scheduled(&join_event)) {
+    if (recovery_busy()) {
+      schedule_sdk_wait();
+    } else if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
       sl_zigbee_af_event_set_delay_ms(&join_event,
                                       airbee_rejoin_backoff_ms());
     }
