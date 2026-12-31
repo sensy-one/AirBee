@@ -81,6 +81,30 @@ static bool recovery_busy(void)
   return commissioning_active || sl_zigbee_is_performing_rejoin();
 }
 
+static bool stored_network_credentials(void)
+{
+  sl_zigbee_node_type_t node_type = SL_ZIGBEE_UNKNOWN_DEVICE;
+  sl_zigbee_network_parameters_t parameters;
+  uint8_t i;
+
+  if (airbee_rejoin_credentials_known()) {
+    return true;
+  }
+
+  sl_zigbee_initialize_network_parameters(&parameters);
+  if (sl_zigbee_af_get_network_parameters(&node_type, &parameters) != SL_STATUS_OK) {
+    return false;
+  }
+
+  for (i = 0U; i < EXTENDED_PAN_ID_SIZE; ++i) {
+    if (parameters.extendedPanId[i] != 0U) {
+      airbee_rejoin_mark_joined();
+      return true;
+    }
+  }
+  return false;
+}
+
 static void schedule_sdk_wait(void)
 {
   if (!sl_zigbee_af_event_is_scheduled(&join_event)) {
@@ -116,7 +140,9 @@ static void start_secure_rejoin(void)
     if (status == SL_STATUS_OK) {
       return;
     }
-    if (!airbee_rejoin_credentials_known()) {
+    /* Previously paired devices must keep using stored keys. Steering
+     * needs Permit Join and is only for a factory-new node. */
+    if (!stored_network_credentials()) {
       const sl_status_t steer = sl_zigbee_af_network_steering_start();
       if (steer == SL_STATUS_OK) {
         commissioning_active = true;
@@ -424,7 +450,8 @@ void airbee_zigbee_init(bool enabled,
   } else {
     const sl_zigbee_network_status_t state = sl_zigbee_af_network_state();
     if (state == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT
-        || state == SL_ZIGBEE_JOINING_NETWORK) {
+        || state == SL_ZIGBEE_JOINING_NETWORK
+        || stored_network_credentials()) {
       airbee_rejoin_mark_joined();
     }
     sl_zigbee_af_event_set_delay_ms(&join_event, 1000UL);

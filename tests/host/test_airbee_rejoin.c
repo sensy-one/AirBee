@@ -98,6 +98,16 @@ int main(void)
                                         true, false, false, false)
                      == AIRBEE_REJOIN_TRY_SECURE,
               "17 factory reset tries rejoin, steering only if that cannot start");
+  airbee_rejoin_mark_joined();
+  airbee_rejoin_reset();
+  expect_true(!airbee_rejoin_credentials_known(),
+              "17b reboot clears RAM joined flag");
+  airbee_rejoin_mark_joined();
+  expect_true(airbee_rejoin_credentials_known()
+                && airbee_rejoin_decide(SL_ZIGBEE_NO_NETWORK,
+                                        true, false, false, false)
+                     == AIRBEE_REJOIN_TRY_SECURE,
+              "17c restored credentials still prefer secure rejoin");
 
   airbee_rejoin_mark_joined();
   for (int i = 0; i < 18; ++i) {
