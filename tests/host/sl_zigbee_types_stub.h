@@ -1,0 +1,15 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef uint8_t sl_zigbee_network_status_t;
+enum {
+  SL_ZIGBEE_NO_NETWORK,
+  SL_ZIGBEE_JOINING_NETWORK,
+  SL_ZIGBEE_JOINED_NETWORK,
+  SL_ZIGBEE_JOINED_NETWORK_NO_PARENT,
+  SL_ZIGBEE_JOINED_NETWORK_S2S_INITIATOR,
+  SL_ZIGBEE_JOINED_NETWORK_S2S_TARGET,
+  SL_ZIGBEE_LEAVING_NETWORK
+};
